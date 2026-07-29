@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles, Mail, Lock, Loader2, Eye, EyeOff } from "lucide-react";
-import { auth, DASHBOARD_URL, type AuthResponse } from "@/lib/billing-api";
+import { auth, goToDashboard, type AuthResponse } from "@/lib/billing-api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
 function LoginInner() {
@@ -19,7 +19,7 @@ function LoginInner() {
   const [error, setError] = useState("");
 
   /** Post-login routing: forced password change → onboarding → checkout/next → dashboard. */
-  function continueAfterLogin(res: AuthResponse) {
+  async function continueAfterLogin(res: AuthResponse) {
     const dest = next ?? null;
     if (res.user.mustChangePassword) {
       router.push(`/change-password${dest ? `?next=${encodeURIComponent(dest)}` : ""}`);
@@ -33,7 +33,7 @@ function LoginInner() {
       router.push("/onboarding");
       return;
     }
-    window.location.href = DASHBOARD_URL;
+    await goToDashboard();
   }
 
   async function submitPassword(e: React.FormEvent) {
@@ -42,7 +42,7 @@ function LoginInner() {
     setError("");
     try {
       const res = await auth.passwordLogin(email.trim(), password);
-      continueAfterLogin(res);
+      await continueAfterLogin(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid credentials. Please try again.");
       setLoading(false);
@@ -54,7 +54,7 @@ function LoginInner() {
     setError("");
     try {
       const res = await auth.googleSignIn(idToken);
-      continueAfterLogin(res);
+      await continueAfterLogin(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.");
       setLoading(false);

@@ -155,7 +155,28 @@ export const auth = {
   onboarding(body: { name: string; companyName: string; locale?: string }): Promise<unknown> {
     return request("/auth/onboarding", { method: "POST", body: JSON.stringify(body) });
   },
+
+  /** Mints a one-time code so the dashboard (a different origin/localStorage) can pick up this session. */
+  handoff(): Promise<{ code: string; expiresIn: number; dashboardUrl: string }> {
+    return request("/auth/handoff", { method: "POST" });
+  },
 };
+
+/**
+ * Send the signed-in user to the dashboard with their session intact. The
+ * marketing site and the dashboard are different origins with different
+ * localStorage keys, so a bare redirect drops the session and the user lands
+ * back on the dashboard's login screen. Falls back to a bare redirect if the
+ * hand-off call itself fails, which is no worse than the old behaviour.
+ */
+export async function goToDashboard(): Promise<void> {
+  try {
+    const { code } = await auth.handoff();
+    window.location.href = `${DASHBOARD_URL}/handoff?code=${encodeURIComponent(code)}`;
+  } catch {
+    window.location.href = DASHBOARD_URL;
+  }
+}
 
 // ----------------------------------------------------------------- Billing
 export const billing = {

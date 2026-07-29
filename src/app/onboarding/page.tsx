@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Building2, User, Loader2, ArrowRight } from "lucide-react";
-import { auth, getToken, DASHBOARD_URL } from "@/lib/billing-api";
+import { auth, getToken, goToDashboard } from "@/lib/billing-api";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function OnboardingPage() {
     setError("");
     try {
       await auth.onboarding({ name: name.trim(), companyName: companyName.trim() });
-      window.location.href = DASHBOARD_URL; // owner lands in the dashboard
+      await goToDashboard(); // owner lands in the dashboard, session intact
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not complete setup.");
       setLoading(false);
